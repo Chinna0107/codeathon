@@ -153,7 +153,7 @@ const TakeQuiz = () => {
             </Box>
 
             <motion.div key={currentQuestion} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
-              <Typography variant="h6" sx={{ mb: 3, color: '#333' }}>
+              <Typography variant="h6" sx={{ mb: 3, color: '#333', whiteSpace: 'pre-line' }}>
                 {question.question_text}
               </Typography>
 

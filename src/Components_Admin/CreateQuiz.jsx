@@ -262,7 +262,9 @@ const CreateQuiz = () => {
                           label="Question Text"
                           value={q.question}
                           onChange={(e) => handleQuestionChange(qIndex, e.target.value)}
-                          required fullWidth
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}
+                          required fullWidth multiline minRows={2}
+                          placeholder="Press Enter for a new line"
                           sx={{ ...fieldSx, mb: 2.5 }}
                         />
 
