@@ -189,7 +189,8 @@ const EditQuiz = () => {
                     label="Question Text"
                     value={q.question_text || ''}
                     onChange={(e) => handleQuestionChange(qIndex, e.target.value)}
-                    required fullWidth
+                    required fullWidth multiline minRows={2}
+                    placeholder="Press Enter for a new line"
                     sx={{ ...fieldSx, mb: 2.5 }}
                   />
 

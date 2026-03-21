@@ -7,6 +7,7 @@ import { ArrowBack } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
 import api from '../config/api';
+import { invalidateCache } from '../hooks/useCache';
 
 const QuizPage = ({ user }) => {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ const QuizPage = ({ user }) => {
   const [answers, setAnswers] = useState({});
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(null);
 
   useEffect(() => {
     loadQuiz();
@@ -40,10 +42,35 @@ const QuizPage = ({ user }) => {
     try {
       const response = await api.get(`/api/users/quiz/${quizId}`);
       setCurrentQuiz(response.data);
+      const minutes = Number(response.data?.timer);
+      if (Number.isFinite(minutes) && minutes > 0) {
+        setTimeLeft(Math.floor(minutes * 60));
+      }
     } catch (error) {
       Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load quiz' });
       navigate('/dashboard');
     }
+  };
+
+  useEffect(() => {
+    if (timeLeft === null || timeLeft <= 0) return;
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) {
+          clearInterval(timer);
+          handleSubmit();
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft === null]);
+
+  const formatTime = (secs) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = (secs % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
   };
 
   const handleAnswerChange = (value) => {
@@ -70,6 +97,9 @@ const QuizPage = ({ user }) => {
       });
 
       const { score, totalQuestions, percentage } = response.data;
+
+      invalidateCache('user-results');
+      invalidateCache('user-stats');
 
       if (document.fullscreenElement) document.exitFullscreen();
 
@@ -102,6 +132,7 @@ const QuizPage = ({ user }) => {
 
   const progress = ((currentQuestion + 1) / currentQuiz.questions.length) * 100;
   const question = currentQuiz.questions[currentQuestion];
+  const questionText = (question?.question_text ?? question?.question ?? '').replace(/\\n/g, '\n');
 
   return (
     <Box sx={{ 
@@ -152,17 +183,31 @@ const QuizPage = ({ user }) => {
         }}>
           {currentQuiz.title}
         </Typography>
-        
-        <Box sx={{ 
-          background: 'rgba(255, 255, 255, 0.2)',
-          backdropFilter: 'blur(10px)',
-          borderRadius: 3,
-          px: 3,
-          py: 1
-        }}>
-          <Typography sx={{ color: 'white', fontWeight: 600 }}>
-            {currentQuestion + 1} / {currentQuiz.questions.length}
-          </Typography>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {timeLeft !== null && (
+            <Box sx={{
+              px: 2, py: 0.5, borderRadius: 2, fontWeight: 'bold', fontSize: '1rem',
+              background: timeLeft < 60 ? 'rgba(255,0,0,0.2)' : 'rgba(255,255,255,0.2)',
+              color: timeLeft < 60 ? '#ff5252' : 'white',
+              border: `2px solid ${timeLeft < 60 ? '#ff5252' : 'rgba(255,255,255,0.6)'}`,
+              animation: timeLeft < 60 ? 'pulse 1s infinite' : 'none',
+              '@keyframes pulse': { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.5 } }
+            }}>
+              ⏱ {formatTime(timeLeft)}
+            </Box>
+          )}
+          <Box sx={{ 
+            background: 'rgba(255, 255, 255, 0.2)',
+            backdropFilter: 'blur(10px)',
+            borderRadius: 3,
+            px: 3,
+            py: 1
+          }}>
+            <Typography sx={{ color: 'white', fontWeight: 600 }}>
+              {currentQuestion + 1} / {currentQuiz.questions.length}
+            </Typography>
+          </Box>
         </Box>
       </Box>
 
@@ -245,9 +290,10 @@ const QuizPage = ({ user }) => {
               color: '#333', 
               fontWeight: 600,
               lineHeight: 1.4,
-              fontSize: { xs: '1.3rem', sm: '1.8rem', md: '2rem' }
+              fontSize: { xs: '1.3rem', sm: '1.8rem', md: '2rem' },
+              whiteSpace: 'pre-wrap'
             }}>
-              {question.question_text}
+              {questionText}
             </Typography>
 
             <RadioGroup 
@@ -255,7 +301,9 @@ const QuizPage = ({ user }) => {
               onChange={(e) => handleAnswerChange(e.target.value)}
               sx={{ gap: 2 }}
             >
-              {question.options.map((option, index) => (
+              {question.options.map((option, index) => {
+                const optionText = (option?.option_text ?? option ?? '').replace(/\\n/g, '\n');
+                return (
                 <motion.div
                   key={index}
                   whileHover={{ scale: 1.02 }}
@@ -281,7 +329,7 @@ const QuizPage = ({ user }) => {
                         }}>
                           {String.fromCharCode(65 + index)}
                         </Box>
-                        <Typography sx={{ flex: 1 }}>{option.option_text}</Typography>
+                        <Typography sx={{ flex: 1, whiteSpace: 'pre-wrap' }}>{optionText}</Typography>
                       </Box>
                     }
                     sx={{ 
@@ -310,7 +358,8 @@ const QuizPage = ({ user }) => {
                     }}
                   />
                 </motion.div>
-              ))}
+                );
+              })}
             </RadioGroup>
           </Card>
         </motion.div>

@@ -25,7 +25,7 @@ const QuizResults = ({ user }) => {
 
   useEffect(() => {
     api.get('/api/users/quizzes').then(res => {
-      setQuizzes(res.data.filter((q, i, a) => i === a.findIndex(x => x.title === q.title)));
+      setQuizzes(res.data || []);
     }).catch(() => {});
   }, []);
 
@@ -33,8 +33,7 @@ const QuizResults = ({ user }) => {
     setLoading(true);
     try {
       const res = await api.get('/api/admin/results');
-      const title = quizzes.find(q => q.id === quizId)?.title;
-      const results = res.data.filter(r => r.quiz_title === title);
+      const results = res.data.filter(r => r.quiz_id === quizId || r.quiz_title === quizzes.find(q => q.id === quizId)?.title);
       setQuizResults(results);
       setFilteredResults(results);
       setActiveFilter('all');
@@ -46,10 +45,11 @@ const QuizResults = ({ user }) => {
 
   const getStats = () => {
     if (!quizResults.length) return { totalAttempts: 0, avgScore: 0, passRate: 0 };
+    const parsed = quizResults.map(r => ({ ...r, percentage: parseFloat(r.percentage) }));
     return {
-      totalAttempts: quizResults.length,
-      avgScore: Math.round(quizResults.reduce((s, r) => s + r.percentage, 0) / quizResults.length),
-      passRate: Math.round((quizResults.filter(r => r.percentage >= 70).length / quizResults.length) * 100),
+      totalAttempts: parsed.length,
+      avgScore: Math.round(parsed.reduce((s, r) => s + r.percentage, 0) / parsed.length),
+      passRate: Math.round((parsed.filter(r => r.percentage >= 70).length / parsed.length) * 100),
     };
   };
 

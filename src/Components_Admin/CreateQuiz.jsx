@@ -77,8 +77,7 @@ const CreateQuiz = () => {
   const handleOptionChange = (qi, oi, v) => setQuizData(d => { const q = [...d.questions]; q[qi].options[oi] = v; return { ...d, questions: q }; });
   const handleCorrectAnswerChange = (qi, v) => setQuizData(d => { const q = [...d.questions]; q[qi].correctAnswer = parseInt(v); return { ...d, questions: q }; });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setLoading(true);
     try {
       await api.post('/api/admin/create-quiz', quizData);
@@ -220,7 +219,7 @@ const CreateQuiz = () => {
             </motion.div>
           ) : (
             <motion.div key="step2" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.4 }}>
-              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Quiz info card */}
                 <Box sx={{ ...glass, p: { xs: 3, md: 4 } }}>
                   <Typography sx={{ color: 'white', fontWeight: 700, fontSize: 18, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -262,7 +261,6 @@ const CreateQuiz = () => {
                           label="Question Text"
                           value={q.question}
                           onChange={(e) => handleQuestionChange(qIndex, e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}
                           required fullWidth multiline minRows={2}
                           placeholder="Press Enter for a new line"
                           sx={{ ...fieldSx, mb: 2.5 }}
@@ -344,7 +342,8 @@ const CreateQuiz = () => {
                   </Button>
                   <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                     <Button
-                      type="submit"
+                      type="button"
+                      onClick={handleSubmit}
                       variant="contained"
                       disabled={loading}
                       sx={{

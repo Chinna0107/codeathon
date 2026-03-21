@@ -75,3 +75,11 @@ export const useCache = (key, fetchFunction, dependencies = []) => {
 
   return { data, loading, error, refetch: () => fetchData(true) };
 };
+
+export const invalidateCache = (key) => {
+  cache.delete(key);
+};
+
+export const clearCache = () => {
+  cache.clear();
+};
